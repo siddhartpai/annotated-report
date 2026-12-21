@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.annotated-report/
+.superlite/
+__pycache__/
+.DS_Store
+.pytest_cache/
+app/reports/*/report.html

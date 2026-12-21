@@ -1,0 +1,19 @@
+{
+  "name": "annotated-report",
+  "description": "HTML reports you annotate in the browser: select text or drag a box over a chart, ask, and Claude answers on that spot.",
+  "version": "1.0.0",
+  "author": {
+    "name": "siddhartpai"
+  },
+  "homepage": "https://github.com/siddhartpai/annotated-report",
+  "repository": "https://github.com/siddhartpai/annotated-report",
+  "license": "MIT",
+  "keywords": [
+    "report",
+    "annotate",
+    "html",
+    "review",
+    "dashboard"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}

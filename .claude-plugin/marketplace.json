@@ -1,0 +1,14 @@
+{
+  "name": "annotated-report",
+  "owner": {
+    "name": "siddhartpai"
+  },
+  "description": "The annotated-report plugin for Claude Code: HTML reports you annotate in the browser.",
+  "plugins": [
+    {
+      "name": "annotated-report",
+      "source": "./",
+      "description": "HTML reports you annotate in the browser: select text or drag a box over a chart, ask, and Claude answers on that spot."
+    }
+  ]
+}
