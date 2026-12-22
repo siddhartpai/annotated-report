@@ -7,8 +7,10 @@ description: Make an HTML report that the user can annotate in any browser (or a
 
 A local bridge serves the report with a notes layer. The user clicks
 **Annotate** and drags a box over any area, writes a note, and presses
-**Enter**; the note sends at once. Without clicking Annotate, ⌘/Ctrl + Shift + drag does the same;
-⌥ + drag always marks a free area.
+**Enter**; the note sends at once. A plain drag on a chart or image draws
+the box too (the first few times, a hint says so on hover). Without clicking
+Annotate, ⌘/Ctrl + Shift + drag works anywhere; ⌥ (Alt) + drag always marks
+a free area.
 When the box closely matches an existing section (a card, a chart, one bar,
 a table row), the note snaps to that section instead of a free area.
 A background `wait` command in this session ends when a note is sent, so
@@ -44,8 +46,8 @@ In every command below, `<report>` is the `.html` file.
    `python3 "$B" wait <report>`
    It exits when the user presses Enter on a note (the note sends at once), and you are re-invoked with its output.
    Notes may arrive one by one, so always restart `wait` after each delivery.
-5. Tell the user in one line: the URL, and "select text (or hold ⌘+Shift and drag a box over a
-   chart or section), type in the box at the bottom, press Enter; answers appear next to what you
+5. Tell the user in one line: the URL, and "select text or drag over a chart (⌘+Shift + drag works
+   on any section), type in the box at the bottom, press Enter; answers appear next to what you
    marked. Click a label on an area to edit, cancel or stop that request".
 
 ## 2. When notes arrive

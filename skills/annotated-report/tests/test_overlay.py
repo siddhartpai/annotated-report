@@ -503,3 +503,70 @@ def test_working_label_offers_stop(browser, served):
     pg.locator("ar-box.working b").click()
     pg.locator("#__ar-ctx button", has_text="Stop").click()
     expect(pg.locator("ar-box.stopped b")).to_contain_text("Stopping")
+
+
+# ---------- discoverability: plain drag on charts, hover hint, placeholder, keycaps
+
+def plain_drag(pg, x0, y0, x1, y1):
+    pg.mouse.move(x0, y0); pg.mouse.down(); pg.mouse.move(x1, y1, steps=8); pg.mouse.up()
+
+
+def test_plain_drag_on_chart_snaps(browser, served):
+    _, url = served
+    pg = open_page(browser, url)
+    b = pg.locator("rect[data-label=W1]").bounding_box()
+    plain_drag(pg, b["x"] + 3, b["y"] + 3, b["x"] + b["width"] - 3, b["y"] + b["height"] - 3)
+    expect(pg.locator("#__ar-ctx")).to_contain_text("Snapped to")
+    assert pg.evaluate("getSelection().isCollapsed")
+
+
+def test_plain_click_on_chart_still_reaches_page(browser, served):
+    _, url = served
+    pg = open_page(browser, url)
+    pg.evaluate("document.querySelector('#chart').addEventListener('click', () => window.__clicked = true)")
+    pg.locator("rect[data-label=W2]").click()
+    assert pg.evaluate("window.__clicked === true")
+    expect(pg.locator("#__ar-ctx")).to_be_hidden()
+    assert pg.locator("ar-box").count() == 0
+
+
+def test_plain_drag_on_a_control_over_a_chart_is_left_alone(overlay_page):
+    _, pg = overlay_page
+    s = pg.locator("svg").bounding_box()
+    plain_drag(pg, s["x"] + 10, s["y"] + 20, s["x"] + 190, s["y"] + 190)
+    assert pg.locator("ar-box").count() == 0
+    expect(pg.locator("#__ar-ctx")).to_be_hidden()
+
+
+def test_hover_hint_shows_the_first_three_times(browser, served):
+    _, url = served
+    pg = open_page(browser, url)
+    b = pg.locator("rect[data-label=W3]").bounding_box()
+    pg.mouse.move(b["x"] + 10, b["y"] + 10); pg.mouse.move(b["x"] + 12, b["y"] + 12)
+    expect(pg.locator("ar-hint")).to_have_text("Drag to ask about this chart")
+    assert pg.evaluate("localStorage.getItem('__ar_hints')") == "1"
+    pg.mouse.move(5, 5)
+    expect(pg.locator("ar-hint")).to_have_count(0)
+    pg.evaluate("localStorage.setItem('__ar_hints', '3')")
+    pg.reload(); pg.wait_for_selector("#__ar-bar")
+    pg.mouse.move(b["x"] + 10, b["y"] + 10); pg.mouse.move(b["x"] + 12, b["y"] + 12)
+    pg.wait_for_timeout(900)
+    assert pg.locator("ar-hint").count() == 0
+
+
+def test_placeholder_and_shortcut_keys_are_visible(browser, served):
+    _, url = served
+    pg = open_page(browser, url)
+    assert pg.get_attribute("#__ar-input", "placeholder") == "Select text or drag over a chart, then ask…"
+    expect(pg.get_by_role("button", name="Annotate").locator("kbd")).to_have_text("⌘⇧" if MOD == "Meta" else "Ctrl⇧")
+
+
+def test_option_drag_marks_a_free_area_anywhere(browser, served):
+    _, url = served
+    pg = open_page(browser, url)
+    b = pg.locator("rect[data-label=W1]").bounding_box()
+    pg.mouse.move(b["x"] - 4, b["y"] - 4); pg.keyboard.down("Alt"); pg.mouse.down()
+    pg.mouse.move(b["x"] + b["width"] + 4, b["y"] + b["height"] + 4, steps=6)
+    expect(pg.locator("ar-snap")).to_have_count(0)  # no "Snap to" ghost while ⌥ is held
+    pg.mouse.up(); pg.keyboard.up("Alt")
+    expect(pg.locator("#__ar-ctx")).to_contain_text("Area with 1 bar: W1")

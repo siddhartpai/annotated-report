@@ -34,8 +34,9 @@ Ask Claude for a report, for example:
 Claude writes `reports/<topic>/report.html`, starts a small local server and
 opens the page. Then:
 
-1. Select text, or hold ⌘/Ctrl + Shift and drag a box over a chart, a bar,
-   a card or a table row. The box snaps to the section it matches.
+1. Select text, or drag over a chart or image. To mark any other section (a
+   card, a table row), hold ⌘/Ctrl + Shift and drag. The box snaps to the
+   section it matches; hold ⌥/Alt while you drag for a free area.
 2. Type your note in the box at the bottom and press Enter.
 3. Claude's answer appears as a pin next to what you marked. Click the pin to
    read it. Esc or a click outside closes it.

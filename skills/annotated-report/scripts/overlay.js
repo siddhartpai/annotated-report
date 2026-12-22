@@ -70,6 +70,8 @@
     transition: background .16s var(--a-ease), color .16s var(--a-ease); }
   #__ar-bar button.tb:hover { background: var(--a-muted); color: var(--a-fg); }
   #__ar-bar button.tb.on { background: var(--a-fg); color: var(--a-bg); }
+  #__ar-bar .keys { margin-left: 6px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--a-bd); background: var(--a-muted);
+    font: 500 10.5px/1.4 "Inter Variable", -apple-system, sans-serif; color: var(--a-fg3); }
   #__ar-ctx { --k: var(--a-hl); display: flex; align-items: center; gap: 6px; margin: 6px 6px 0; padding: 6px 4px 6px 10px; border-radius: 10px;
     background: var(--a-muted); border-left: 3px solid var(--k); animation: rise .16s var(--a-ease); }
   #__ar-ctx .txt { min-width: 0; flex: 1; }
@@ -118,10 +120,10 @@
   `;
   // Page-level marks (area boxes, snap ghost, sparks) must sit in the page, so they carry literal Arc tone values.
   const PAGE_CSS = `
-  ar-box, ar-snap, ar-spark, ar-pin { --v: oklch(51% .11 240); --ink: oklch(33% 0 0); --t: oklch(50% .095 182); --g: oklch(50% .12 162);
+  ar-box, ar-snap, ar-spark, ar-pin, ar-hint { --v: oklch(51% .11 240); --ink: oklch(33% 0 0); --t: oklch(50% .095 182); --g: oklch(50% .12 162);
     --on: #fff; --pill: #fff; --pill-fg: oklch(34% 0 0); --pill-bd: oklch(91.5% 0 0); --pill-sh: 0 1px 2px oklch(0% 0 0 / .06), 0 4px 12px oklch(0% 0 0 / .06);
     --ease: cubic-bezier(.16,1,.3,1); font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  @media (prefers-color-scheme: dark) { ar-box, ar-snap, ar-spark, ar-pin { --v: oklch(79% .095 236); --ink: oklch(80% 0 0); --t: oklch(79% .13 182); --g: oklch(79% .14 162);
+  @media (prefers-color-scheme: dark) { ar-box, ar-snap, ar-spark, ar-pin, ar-hint { --v: oklch(79% .095 236); --ink: oklch(80% 0 0); --t: oklch(79% .13 182); --g: oklch(79% .14 162);
     --on: oklch(19% 0 0); --pill: oklch(24% 0 0); --pill-fg: oklch(86% 0 0); --pill-bd: oklch(32% 0 0); --pill-sh: 0 4px 12px oklch(0% 0 0 / .4); } }
   ar-card { display: flow-root; } ar-card.pin { position: absolute; z-index: 2147482001; } ar-card.pop { position: absolute; z-index: 2147482002; }
   ar-box.reply b, ar-box.change b { display: none; }
@@ -150,6 +152,10 @@
   ar-snap i { position: absolute; top: -46px; left: 0; font: 500 11px/1.35 "Inter Variable", -apple-system, sans-serif; font-style: normal; color: var(--pill-fg); white-space: nowrap;
     background: var(--pill); border: 1px solid var(--pill-bd); padding: 5px 10px; border-radius: 10px; box-shadow: var(--pill-sh); }
   ar-box.dim { opacity: .35; }
+  ar-hint { position: absolute; z-index: 2147482003; pointer-events: none; font: 500 12px/1.35 "Inter Variable", -apple-system, sans-serif; color: var(--pill-fg);
+    background: var(--pill); border: 1px solid var(--pill-bd); padding: 5px 10px; border-radius: 10px; box-shadow: var(--pill-sh); white-space: nowrap;
+    animation: __arhint .16s var(--ease); }
+  @keyframes __arhint { from { opacity: 0; transform: translateY(4px); } }
   ar-box.snap { border-radius: 8px; }
   ar-box.wait { outline-style: dashed; background: color-mix(in oklab, var(--c) 4%, transparent); }
   ar-box.wait b, ar-box.working b { left: auto; right: -6px; white-space: nowrap; padding: 0 10px; height: 22px; top: -16px; font-weight: 500; border-radius: 11px;
@@ -217,7 +223,7 @@
         hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(iso)) + " IST";
     } catch { return iso; }
   };
-  const isOurs = (el) => !!(el && el.closest && el.closest("#__ar, ar-card, ar-box, ar-snap, ar-spark, ar-pin, ar-spacer"));
+  const isOurs = (el) => !!(el && el.closest && el.closest("#__ar, ar-card, ar-box, ar-snap, ar-spark, ar-pin, ar-spacer, ar-hint"));
   const toast = (msg) => {
     shadow.getElementById("__ar-toast")?.remove();
     const t = h("div", { id: "__ar-toast" }, msg);
@@ -242,9 +248,11 @@
   const find = (sel) => { try { return sel ? document.querySelector(sel) : null; } catch { return null; } };
 
   // ---------- reply box: always at the bottom, like a chat app. Selecting text or an area fills its quote strip.
-  const btnAnnotate = h("button", { class: "tb", onclick: () => setArea(!areaMode), title: "Drag a box over any part of the page. Shortcut: hold ⌘ + Shift and drag." }, "Annotate");
+  const KEYS = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘⇧" : "Ctrl⇧";
+  const btnAnnotate = h("button", { class: "tb", onclick: () => setArea(!areaMode),
+    title: "Drag a box over any part of the page. Or hold " + KEYS + " and drag anywhere." }, "Annotate", h("kbd", { class: "keys" }, KEYS));
   const btnPanel = h("button", { class: "tb", onclick: () => { panelOpen = !panelOpen; sessionStorage.setItem("__ar_panel", panelOpen ? "1" : "0"); render(); } }, "Replies");
-  const input = h("textarea", { id: "__ar-input", rows: "1", placeholder: "Message Claude about this report…" });
+  const input = h("textarea", { id: "__ar-input", rows: "1", placeholder: "Select text or drag over a chart, then ask…" });
   const ctxBox = h("div", { id: "__ar-ctx", hidden: "" });
   const sendBtn = h("button", { class: "btn primary send-btn", title: "Send (Enter)" }, "Send ↵");
   const bar = h("div", { id: "__ar-bar" }, ctxBox, h("div", { class: "row" }, input, sendBtn, btnAnnotate, btnPanel));
@@ -257,12 +265,12 @@
   function setArea(on) {
     areaMode = on;
     btnAnnotate.classList.toggle("on", on);
-    btnAnnotate.textContent = on ? "Drag a box… (Esc)" : "Annotate";
+    btnAnnotate.replaceChildren(...(on ? ["Drag a box… (Esc)"] : ["Annotate", h("kbd", { class: "keys" }, KEYS)]));
     document.documentElement.classList.toggle("__ar-areamode", on);
   }
 
   // ctx = what the next message is about: {kind: "text"|"area"|"reply"|"edit", ...}. null = a general message.
-  let ctx = null, sending = false;
+  let ctx = null, sending = false, capturing = null;
   const autosize = () => {
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 132) + "px";
@@ -299,6 +307,7 @@
     paintHighlights(); settle();
   }
   async function send() {
+    if (capturing) await capturing;
     const text = input.value.trim();
     if (!text || sending) return;
     const c = ctx;
@@ -463,13 +472,57 @@
   document.addEventListener("keydown", hotCursor, true);
   document.addEventListener("keyup", hotCursor, true);
   addEventListener("blur", () => document.documentElement.classList.toggle("__ar-areamode", areaMode));
-  document.addEventListener("mousedown", (e) => {
-    if (!(areaMode || hotkey(e)) || isOurs(e.target) || e.button !== 0) return;
-    e.preventDefault(); e.stopPropagation();
+  function startDrag(x, y) {
     if (ctx) clearCtx();
-    dragStart = { x: e.pageX, y: e.pageY };
+    dragged = true;  // the click this drag makes must not reach the page
+    dragStart = { x, y };
     dragBox = h("ar-box", {});
     document.body.append(dragBox);
+  }
+  // A plain drag that starts right on a chart, image or canvas draws a box too: there is no text to select there.
+  // It starts only after the pointer moves, so a plain click still reaches the chart. Controls keep their own drag.
+  const graphicAt = (el) => el && el.closest && !el.closest("a,button,input,select,textarea,label,[contenteditable],[draggable='true']," +
+    "[role=button],[role=link],[role=slider],[role=scrollbar],[role=tab],[role=checkbox],[role=switch],[role=menuitem],[role=option],[role=textbox]")
+    ? el.closest("svg, canvas, img, video, picture") : null;
+  let pending = null, dragged = false;
+  document.addEventListener("mousedown", (e) => {
+    hideHint();
+    if (isOurs(e.target) || e.button !== 0) return;
+    // ⌥ + drag (Alt + drag) marks a free area anywhere; the release reads ⌥ again, so the box never snaps.
+    const alt = e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
+    if (areaMode || hotkey(e) || alt) { e.preventDefault(); e.stopPropagation(); return startDrag(e.pageX, e.pageY); }
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && graphicAt(e.target)) pending = { x: e.pageX, y: e.pageY };
+  }, true);
+  document.addEventListener("dragstart", (e) => { if (pending || dragStart) e.preventDefault(); }, true);
+  document.addEventListener("mousemove", (e) => {
+    if (!pending) return;
+    if (!(e.buttons & 1)) { pending = null; return; }
+    if (Math.hypot(e.pageX - pending.x, e.pageY - pending.y) < 6) return;
+    getSelection()?.removeAllRanges();
+    document.documentElement.classList.add("__ar-areamode");
+    startDrag(pending.x, pending.y); pending = null;
+  }, true);
+  document.addEventListener("mouseup", () => { pending = null; }, true);
+
+  // First few times the pointer rests on a chart, say that it can be dragged over.
+  let hint = null, hintFor = null, hintTimer = 0;
+  const hintsLeft = () => { try { return 3 - (+localStorage.getItem("__ar_hints") || 0); } catch { return 0; } };
+  function hideHint() { clearTimeout(hintTimer); hint?.remove(); hint = null; }
+  document.addEventListener("mousemove", (e) => {
+    if (dragStart || pending || areaMode || e.buttons) return hideHint();
+    const g = graphicAt(e.target);
+    if (g !== hintFor) { hideHint(); hintFor = g; }
+    if (!g || hint || hintsLeft() <= 0 || g.dataset.arHinted) return;
+    clearTimeout(hintTimer);
+    const x = e.pageX, y = e.pageY;
+    hintTimer = setTimeout(() => {
+      if (hintFor !== g || dragStart) return;
+      g.dataset.arHinted = "1";
+      try { localStorage.setItem("__ar_hints", String(4 - hintsLeft())); } catch {}
+      hint = h("ar-hint", {}, "Drag to ask about this " + (g.matches("img, picture") ? "image" : "chart"));
+      Object.assign(hint.style, { left: x + 14 + "px", top: y + 18 + "px" });
+      document.body.append(hint);
+    }, 500);
   }, true);
   let ghost = null, ghostFrame = 0;
   const clearGhost = () => { ghost?.remove(); ghost = null; dragBox?.classList.remove("dim"); };
@@ -508,17 +561,25 @@
   document.addEventListener("mouseup", async (e) => {
     if (!dragStart) return;
     e.preventDefault(); e.stopPropagation();
+    if (!areaMode) document.documentElement.classList.toggle("__ar-areamode", hotkey(e));
     const box = { left: Math.min(e.pageX, dragStart.x) - scrollX, top: Math.min(e.pageY, dragStart.y) - scrollY,
       width: Math.abs(e.pageX - dragStart.x), height: Math.abs(e.pageY - dragStart.y) };
     dragStart = null;
     cancelAnimationFrame(ghostFrame); clearGhost();
     if (box.width < 8 || box.height < 8) { dragBox.remove(); dragBox = null; return; }
-    const area = await captureArea(box, e.altKey);
-    const box_ = dragBox;
-    dragBox = null;
-    setCtx({ kind: "area", el: area.container, area, box: box_ });
+    // send() waits for this, so Enter pressed while the area is still captured keeps the area.
+    // captureArea animates dragBox onto a snapped section, so it is released only after.
+    capturing = captureArea(box, e.altKey).then((area) => {
+      const box_ = dragBox;
+      dragBox = null;
+      setCtx({ kind: "area", el: area.container, area, box: box_ });
+    });
+    await capturing; capturing = null;
   }, true);
-  document.addEventListener("click", (e) => { if ((areaMode || hotkey(e)) && !isOurs(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("click", (e) => {
+    const was = dragged; dragged = false;
+    if ((areaMode || hotkey(e) || was) && !isOurs(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // The chart (outermost svg, or canvas) under the box, looking through transparent overlays.
   function chartFor(box) {
